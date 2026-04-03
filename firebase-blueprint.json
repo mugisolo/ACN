@@ -1,0 +1,50 @@
+{
+  "entities": {
+    "product": {
+      "title": "Product",
+      "description": "A genuine product in the Brand Vault.",
+      "type": "object",
+      "properties": {
+        "serial": { "type": "string", "description": "Unique serial number." },
+        "batch": { "type": "string", "description": "Batch code." },
+        "name": { "type": "string", "description": "Product name." },
+        "manufacturer": { "type": "string", "description": "Manufacturer name." },
+        "puf_fingerprint": { "type": "string", "description": "Physical Unclonable Function (PUF) embedding or description." },
+        "distribution_perimeter": { "type": "array", "items": { "type": "string" }, "description": "Allowed regions for distribution." }
+      },
+      "required": ["serial", "batch", "name"]
+    },
+    "scan": {
+      "title": "Scan",
+      "description": "A verification scan record.",
+      "type": "object",
+      "properties": {
+        "timestamp": { "type": "string", "format": "date-time" },
+        "verdict": { "type": "string", "enum": ["AUTHENTIC", "SUSPECT"] },
+        "confidence_score": { "type": "number" },
+        "serial": { "type": "string" },
+        "batch": { "type": "string" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "latitude": { "type": "number" },
+            "longitude": { "type": "number" },
+            "shop_name": { "type": "string" }
+          }
+        },
+        "user_id": { "type": "string" }
+      },
+      "required": ["timestamp", "verdict", "serial"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "product",
+      "description": "Secure Brand Vault for genuine products."
+    },
+    "/scans/{scanId}": {
+      "schema": "scan",
+      "description": "Counterfeit Heatmap logs."
+    }
+  }
+}

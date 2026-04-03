@@ -1,0 +1,7 @@
+{
+  "name": "ACN Bleep Agent",
+  "description": "Sovereign Intelligence Layer for Anti-Counterfeit Verification via Multimodal AI.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

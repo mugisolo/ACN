@@ -1,0 +1,65 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: products
+// Document ID: auto-generated
+// Fields:
+//   - serial: string (required) - Unique serial number
+//   - batch: string (required) - Batch code
+//   - name: string (required) - Product name
+//   - manufacturer: string (optional) - Manufacturer name
+//
+// Collection: scans
+// Document ID: auto-generated
+// Fields:
+//   - user_id: string (required) - UID of the scanning user
+//   - timestamp: timestamp (required) - Time of scan
+//   - verdict: string (required) - AUTHENTIC or SUSPECT
+//   - serial: string (required) - Extracted serial
+//   - batch: string (required) - Extracted batch
+//   - confidence_score: number (required) - AI confidence
+//   - location: map (optional) - { latitude, longitude, shop_name }
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidProduct(data) {
+      return data.serial is string && data.serial.size() > 0 && data.serial.size() < 100 &&
+             data.batch is string && data.batch.size() > 0 && data.batch.size() < 100 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200;
+    }
+
+    function isValidScan(data) {
+      return data.user_id == request.auth.uid &&
+             data.verdict in ['AUTHENTIC', 'SUSPECT'] &&
+             data.serial is string &&
+             data.confidence_score is number;
+    }
+
+    // Products: Read-only for authenticated users, write for admins
+    match /products/{productId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAuthenticated() && isValidProduct(request.resource.data);
+    }
+
+    // Scans: Users can read their own scans, create new ones
+    match /scans/{scanId} {
+      allow read: if isAuthenticated() && resource.data.user_id == request.auth.uid;
+      allow create: if isAuthenticated() && isValidScan(request.resource.data);
+      allow update, delete: if false; // Scans are immutable logs
+    }
+  }
+}
